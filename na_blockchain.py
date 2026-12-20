@@ -1,6 +1,5 @@
 import hashlib
 import json
-import math
 from time import time
 
 class BlockchainNA:
@@ -30,8 +29,8 @@ class BlockchainNA:
 
     @staticmethod
     def _is_valid_number(value):
-        """Refuse les textes, booléens, NaN et infinis."""
-        return type(value) in (int, float) and math.isfinite(value)
+        """Refuse les textes, booléens, NaN, infinis et nombres démesurés."""
+        return type(value) in (int, float) and -1e15 < value < 1e15
 
     def get_balance(self, address):
         """Calcule le solde actuel d'un portefeuille."""
