@@ -1,8 +1,13 @@
 import hashlib
 import json
+import math
 from time import time
 
 class BlockchainNA:
+    # Adresses internes : personne ne peut dépenser en leur nom
+    MINT_ADDRESS = "MINT_SYSTEM"
+    BURN_ADDRESS = "BURN_ADDRESS"
+
     def __init__(self, creator_address):
         self.chain = []
         self.pending_transactions = []
@@ -22,6 +27,11 @@ class BlockchainNA:
         # Genesis Block + Allocation initiale (100 NA pour démarrer)
         self.mint_na(self.creator_address, 100)
         self.create_block(previous_hash="0")
+
+    @staticmethod
+    def _is_valid_number(value):
+        """Refuse les textes, booléens, NaN et infinis."""
+        return type(value) in (int, float) and math.isfinite(value)
 
     def get_balance(self, address):
         """Calcule le solde actuel d'un portefeuille."""
@@ -45,6 +55,10 @@ class BlockchainNA:
             print("[SÉCURITÉ] La blockchain est verrouillée. Impossible de générer des NA !")
             return False
 
+        if not self._is_valid_number(amount) or amount <= 0:
+            print("[ERREUR] Le montant à créer doit être un nombre strictement positif.")
+            return False
+
         if self.total_minted + amount > self.MAX_SUPPLY:
             print("[ERREUR] Limite maximale de 10 millions de NA atteinte !")
             return False
@@ -56,7 +70,7 @@ class BlockchainNA:
             return False
 
         self.pending_transactions.append({
-            'sender': "MINT_SYSTEM",
+            'sender': self.MINT_ADDRESS,
             'recipient': recipient,
             'amount': amount,
             'chf_value': 0
@@ -66,6 +80,18 @@ class BlockchainNA:
 
     def transfer(self, sender, recipient, amount_na, estimated_chf_value):
         """Effectue une transaction entre deux utilisateurs."""
+        if not self._is_valid_number(amount_na) or amount_na <= 0:
+            print("[ERREUR] Le montant doit être un nombre strictement positif.")
+            return False
+
+        if not self._is_valid_number(estimated_chf_value) or estimated_chf_value < 0:
+            print("[ERREUR] La valeur en CHF doit être un nombre positif ou nul.")
+            return False
+
+        if sender in (self.MINT_ADDRESS, self.BURN_ADDRESS):
+            print("[SÉCURITÉ] Impossible de dépenser depuis une adresse système.")
+            return False
+
         # Check limites Anti-Baleine
         if amount_na > self.MAX_TX_LIMIT:
             print(f"[ANTI-BALEINE] Impossible d'envoyer plus de {self.MAX_TX_LIMIT} NA d'un coup !")
@@ -112,7 +138,7 @@ class BlockchainNA:
             surplus = creator_bal - max_allowed
             self.pending_transactions.append({
                 'sender': self.creator_address,
-                'recipient': "BURN_ADDRESS",
+                'recipient': self.BURN_ADDRESS,
                 'amount': surplus,
                 'chf_value': 0
             })
